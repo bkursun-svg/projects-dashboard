@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Projects — Planned vs Actual Hours</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2333;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555a6a;
+    --accent: #4f8ef7;
+    --accent2: #3a6fd8;
+    --over: #e05555;
+    --over-bg: rgba(224,85,85,0.12);
+    --under: #44c87a;
+    --under-bg: rgba(68,200,122,0.12);
+    --amber: #f0a048;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 10;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-mark svg { width: 18px; height: 18px; fill: white; }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .logo-sub {
+    font-size: 12px;
+    color: var(--text2);
+    font-weight: 400;
+  }
+
+  .last-updated {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+
+  main { padding: 1.5rem 2rem 3rem; max-width: 1400px; margin: 0 auto; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .metric::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.5;
+  }
+
+  .metric.danger::before { background: var(--over); }
+  .metric.success::before { background: var(--under); }
+  .metric.warn::before { background: var(--amber); }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .metric.danger .metric-value { color: var(--over); }
+  .metric.success .metric-value { color: var(--under); }
+
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  .filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 1.25rem;
+    padding: 0.9rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .filter-label {
+    font-size: 12px;
+    color: var(--text2);
+    white-space: nowrap;
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b90a0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  select:focus { border-color: var(--accent); }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    gap: 16px;
+  }
+
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-size: 14px;
+    color: var(--text2);
+  }
+
+  .error-box {
+    background: var(--over-bg);
+    border: 1px solid rgba(224,85,85,0.3);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    font-size: 13px;
+    color: #f08080;
+    line-height: 1.6;
+  }
+
+  .error-box strong { color: var(--over); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .badge-over { background: var(--over-bg); color: var(--over); }
+  .badge-under { background: var(--under-bg); color: var(--under); }
+
+  #content { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm14 3a4 4 0 100-8 4 4 0 000 8z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Projects Dashboard</div>
+      <div class="logo-sub">Planned vs Actual Hours</div>
+    </div>
+  </div>
+  <div class="last-updated" id="last-updated">—</div>
+</header>
+
+<main>
+  <div id="loading-state" class="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Fetching report data from eazyBI...</div>
+  </div>
+
+  <div id="error-state" style="display:none; margin-top:1rem;"></div>
+
+  <div id="content">
+    <div class="metrics-grid">
+      <div class="metric">
+        <div class="metric-label">Total projects</div>
+        <div class="metric-value" id="m-total">—</div>
+        <div class="metric-sub">in current filter</div>
+      </div>
+      <div class="metric warn">
+        <div class="metric-label">Total hours spent</div>
+        <div class="metric-value" id="m-spent">—</div>
+        <div class="metric-sub">across all projects</div>
+      </div>
+      <div class="metric danger">
+        <div class="metric-label">Over budget</div>
+        <div class="metric-value" id="m-over">—</div>
+        <div class="metric-sub">projects with estimates</div>
+      </div>
+      <div class="metric success">
+        <div class="metric-label">Under budget</div>
+        <div class="metric-value" id="m-under">—</div>
+        <div class="metric-sub">projects with estimates</div>
+      </div>
+    </div>
+
+    <div class="filters">
+      <div class="filter-group">
+        <span class="filter-label">Status</span>
+        <select id="filter-status"><option value="">All statuses</option></select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Show top</span>
+        <select id="filter-top">
+          <option value="20">20 projects</option>
+          <option value="30">30 projects</option>
+          <option value="50">50 projects</option>
+          <option value="999">All projects</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Min hours spent</span>
+        <select id="filter-min">
+          <option value="0">Any</option>
+          <option value="100">≥ 100h</option>
+          <option value="500">≥ 500h</option>
+          <option value="1000">≥ 1 000h</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Budget</span>
+        <select id="filter-budget">
+          <option value="">All</option>
+          <option value="over">Over budget only</option>
+          <option value="under">Under budget only</option>
+          <option value="noestimate">No estimate</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Top projects by hours spent</span>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Estimated</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#44c87a"></div>Spent (under budget)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e05555"></div>Spent (over budget)</div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chart-top-wrap">
+        <canvas id="chartTop" role="img" aria-label="Horizontal bar chart of top projects by hours spent vs estimated"></canvas>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">Planned vs actual — filtered projects</span>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Estimated</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#44c87a"></div>Spent (under)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e05555"></div>Spent (over)</div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chart-pva-wrap">
+        <canvas id="chartPvA" role="img" aria-label="Grouped bar chart comparing estimated vs actual hours per project"></canvas>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const EAZYBI_URL = 'https://hosting-jira.1and1.org/plugins/servlet/eazybi/accounts/90/export/report/1176.json';
+const USERNAME = 'pmoeazybi';
+const TOKEN = 'OTA1MzE0NDAxODU4Oi8bqLbOFKwjYzQZlf9mibawR23h';
+const BASIC = btoa(USERNAME + ':' + TOKEN);
+
+let allProjects = [];
+let chartTop = null;
+let chartPvA = null;
+
+async function loadData() {
+  try {
+    const res = await fetch(EAZYBI_URL, {
+      headers: {
+        'Authorization': 'Basic ' + BASIC,
+        'Accept': 'application/json',
+      }
+    });
+
+    const text = await res.text();
+
+    if (!res.ok || text.trim().startsWith('<')) {
+      throw new Error('Server returned non-JSON response (status ' + res.status + '). You may need to be connected to the corporate network or VPN.');
+    }
+
+    const json = JSON.parse(text);
+    const rows = json.query_results.row_positions;
+    const vals = json.query_results.values;
+    const importedAt = json.last_import_at ? new Date(json.last_import_at).toLocaleString() : '—';
+
+    document.getElementById('last-updated').textContent = 'Data as of ' + importedAt;
+
+    allProjects = rows.map((r, i) => {
+      const v = vals[i];
+      return {
+        id: r[0].name,
+        name: v[0] || r[0].name,
+        status: v[1] || '',
+        progress: parseFloat(v[2]) || 0,
+        responsible: v[4] || '',
+        estimated: parseFloat(v[7]) || 0,
+        spent: parseFloat(v[8]) || 0,
+      };
+    }).filter(p =>
+      p.name &&
+      p.name !== 'N/A' &&
+      p.name !== 'SUMMARY OF THE PROJECT GOES HERE' &&
+      p.name !== 'test1' &&
+      p.name !== 'Test 3' &&
+      (p.estimated > 0 || p.spent > 0)
+    );
+
+    buildFilters();
+    renderAll();
+
+    document.getElementById('loading-state').style.display = 'none';
+    document.getElementById('content').style.display = 'block';
+
+  } catch (e) {
+    document.getElementById('loading-state').style.display = 'none';
+    const errEl = document.getElementById('error-state');
+    errEl.style.display = 'block';
+    errEl.innerHTML = '<div class="error-box"><strong>Could not load data</strong><br><br>' + e.message + '<br><br>Make sure you are connected to the corporate network or VPN and try refreshing the page.</div>';
+  }
+}
+
+function buildFilters() {
+  const statuses = [...new Set(allProjects.map(p => p.status))].filter(Boolean).sort();
+  const sel = document.getElementById('filter-status');
+  statuses.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+  ['filter-status','filter-top','filter-min','filter-budget'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderAll);
+  });
+}
+
+function getFiltered() {
+  const status = document.getElementById('filter-status').value;
+  const minH = parseInt(document.getElementById('filter-min').value) || 0;
+  const budget = document.getElementById('filter-budget').value;
+
+  return allProjects.filter(p => {
+    if (status && p.status !== status) return false;
+    if (p.spent < minH) return false;
+    if (budget === 'over' && !(p.estimated > 0 && p.spent > p.estimated)) return false;
+    if (budget === 'under' && !(p.estimated > 0 && p.spent <= p.estimated)) return false;
+    if (budget === 'noestimate' && p.estimated > 0) return false;
+    return true;
+  });
+}
+
+function renderAll() {
+  const filtered = getFiltered();
+  const topN = parseInt(document.getElementById('filter-top').value) || 20;
+  const bySpent = [...filtered].sort((a, b) => b.spent - a.spent).slice(0, topN);
+
+  const totalSpent = filtered.reduce((s, p) => s + p.spent, 0);
+  const withEst = filtered.filter(p => p.estimated > 0);
+  const over = withEst.filter(p => p.spent > p.estimated).length;
+  const under = withEst.filter(p => p.spent <= p.estimated).length;
+
+  document.getElementById('m-total').textContent = filtered.length.toLocaleString();
+  document.getElementById('m-spent').textContent = Math.round(totalSpent).toLocaleString() + 'h';
+  document.getElementById('m-over').textContent = over.toLocaleString();
+  document.getElementById('m-under').textContent = under.toLocaleString();
+
+  renderTopChart(bySpent);
+  renderPvAChart(bySpent);
+}
+
+function shortName(name, max) {
+  return name.length > max ? name.slice(0, max - 1) + '…' : name;
+}
+
+function spentColor(p) {
+  return p.estimated > 0 && p.spent > p.estimated ? '#e05555' : '#44c87a';
+}
+
+function renderTopChart(projects) {
+  const h = Math.max(300, projects.length * 44 + 80);
+  document.getElementById('chart-top-wrap').style.height = h + 'px';
+  if (chartTop) chartTop.destroy();
+  chartTop = new Chart(document.getElementById('chartTop'), {
+    type: 'bar',
+    data: {
+      labels: projects.map(p => shortName(p.name, 60)),
+      datasets: [
+        { label: 'Estimated', data: projects.map(p => Math.round(p.estimated)), backgroundColor: '#4f8ef7', borderRadius: 3, barPercentage: 0.6 },
+        { label: 'Spent', data: projects.map(p => Math.round(p.spent)), backgroundColor: projects.map(spentColor), borderRadius: 3, barPercentage: 0.6 }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e2333',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#e8eaf0',
+          bodyColor: '#8b90a0',
+          padding: 10,
+          callbacks: {
+            label: (ctx) => {
+              const p = projects[ctx.dataIndex];
+              if (ctx.datasetIndex === 0) return '  Estimated: ' + ctx.parsed.x.toLocaleString() + 'h';
+              const diff = Math.round(p.spent - p.estimated);
+              const tag = p.estimated > 0
+                ? (diff > 0 ? '  (+' + diff.toLocaleString() + 'h over budget)' : '  (' + Math.abs(diff).toLocaleString() + 'h under budget)')
+                : '';
+              return '  Spent: ' + ctx.parsed.x.toLocaleString() + 'h' + tag;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#555a6a', font: { size: 11, family: 'DM Mono' }, callback: v => v.toLocaleString() + 'h' },
+          border: { color: 'rgba(255,255,255,0.07)' }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#8b90a0', font: { size: 11, family: 'DM Sans' } },
+          border: { color: 'rgba(255,255,255,0.07)' }
+        }
+      }
+    }
+  });
+}
+
+function renderPvAChart(projects) {
+  const h = Math.max(300, projects.length * 36 + 80);
+  document.getElementById('chart-pva-wrap').style.height = h + 'px';
+  if (chartPvA) chartPvA.destroy();
+  chartPvA = new Chart(document.getElementById('chartPvA'), {
+    type: 'bar',
+    data: {
+      labels: projects.map(p => shortName(p.name, 50)),
+      datasets: [
+        { label: 'Estimated', data: projects.map(p => Math.round(p.estimated)), backgroundColor: 'rgba(79,142,247,0.7)', borderRadius: 3, barPercentage: 0.55 },
+        { label: 'Spent', data: projects.map(p => Math.round(p.spent)), backgroundColor: projects.map(spentColor), borderRadius: 3, barPercentage: 0.55 }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e2333',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#e8eaf0',
+          bodyColor: '#8b90a0',
+          padding: 10,
+          callbacks: {
+            label: (ctx) => {
+              const p = projects[ctx.dataIndex];
+              if (ctx.datasetIndex === 0) return '  Estimated: ' + ctx.parsed.x.toLocaleString() + 'h';
+              const diff = Math.round(p.spent - p.estimated);
+              const tag = p.estimated > 0
+                ? (diff > 0 ? ' — over by ' + diff.toLocaleString() + 'h' : ' — under by ' + Math.abs(diff).toLocaleString() + 'h')
+                : '';
+              return '  Spent: ' + ctx.parsed.x.toLocaleString() + 'h' + tag;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#555a6a', font: { size: 11, family: 'DM Mono' }, callback: v => v.toLocaleString() + 'h' },
+          border: { color: 'rgba(255,255,255,0.07)' }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#8b90a0', font: { size: 10, family: 'DM Sans' } },
+          border: { color: 'rgba(255,255,255,0.07)' }
+        }
+      }
+    }
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>
